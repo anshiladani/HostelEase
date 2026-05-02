@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>HostelMart - Login / Signup</title>
+  <link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+
+<div class="auth-container">
+  <div class="auth-box">
+    <h1>🛒 HostelMart</h1>
+    <p class="subtitle">Grocery delivery right to your hostel room</p>
+
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('login')">Login</button>
+      <button class="tab-btn" onclick="switchTab('signup')">Sign Up</button>
+    </div>
+
+    <!-- LOGIN -->
+    <form id="loginForm" onsubmit="handleLogin(event)">
+      <div class="form-group">
+        <label>Email Address</label>
+        <input type="email" id="loginEmail" placeholder="you@example.com" required/>
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" id="loginPassword" placeholder="Enter password" required/>
+      </div>
+      <button type="submit" class="btn-primary">Login to HostelMart</button>
+      <p class="msg" id="loginMsg"></p>
+    </form>
+
+    <!-- SIGNUP -->
+    <form id="signupForm" style="display:none" onsubmit="handleSignup(event)">
+      <div class="form-group">
+        <label>Full Name</label>
+        <input type="text" id="signupName" placeholder="Your full name" required/>
+      </div>
+      <div class="form-group">
+        <label>Email Address</label>
+        <input type="email" id="signupEmail" placeholder="you@example.com" required/>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Phone Number</label>
+          <input type="tel" id="signupPhone" placeholder="10-digit number" required/>
+        </div>
+        <div class="form-group">
+          <label>Room Number</label>
+          <input type="text" id="signupRoom" placeholder="e.g. A-204" required/>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Hostel Name</label>
+        <input type="text" id="signupHostel" placeholder="e.g. Boys Hostel Block A" required/>
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" id="signupPassword" placeholder="Min 6 characters" required minlength="6"/>
+      </div>
+      <button type="submit" class="btn-primary">Create Account</button>
+      <p class="msg" id="signupMsg"></p>
+    </form>
+  </div>
+</div>
+
+<script>
+const API = 'api.php';
+
+function switchTab(tab) {
+  document.querySelectorAll('.tab-btn').forEach((b,i) =>
+    b.classList.toggle('active', (i===0&&tab==='login')||(i===1&&tab==='signup')));
+  document.getElementById('loginForm').style.display  = tab==='login'  ? 'block' : 'none';
+  document.getElementById('signupForm').style.display = tab==='signup' ? 'block' : 'none';
+  document.getElementById('loginMsg').textContent = '';
+  document.getElementById('signupMsg').textContent = '';
+}
+
+async function handleLogin(e) {
+  e.preventDefault();
+  const msg = document.getElementById('loginMsg');
+  msg.style.color = 'var(--muted)';
+  msg.textContent = 'Logging in...';
+  try {
+    const res  = await fetch(`${API}?action=login`, {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ email: document.getElementById('loginEmail').value, password: document.getElementById('loginPassword').value })
+    });
+    const data = await res.json();
+    if (data.success) {
+      localStorage.setItem('user', JSON.stringify(data.user));
+      window.location.href = 'dashboard.html';
+    } else {
+      msg.style.color = 'red'; msg.textContent = data.message;
+    }
+  } catch {
+    msg.style.color = 'red'; msg.textContent = 'Cannot connect. Is XAMPP Apache running?';
+  }
+}
+
+async function handleSignup(e) {
+  e.preventDefault();
+  const msg = document.getElementById('signupMsg');
+  msg.style.color = 'var(--muted)'; msg.textContent = 'Creating account...';
+  try {
+    const res  = await fetch(`${API}?action=signup`, {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({
+        name:        document.getElementById('signupName').value,
+        email:       document.getElementById('signupEmail').value,
+        phone:       document.getElementById('signupPhone').value,
+        room_number: document.getElementById('signupRoom').value,
+        hostel_name: document.getElementById('signupHostel').value,
+        password:    document.getElementById('signupPassword').value
+      })
+    });
+    const data = await res.json();
+    if (data.success) {
+      localStorage.setItem('user', JSON.stringify(data.user));
+      window.location.href = 'dashboard.html';
+    } else {
+      msg.style.color = 'red'; msg.textContent = data.message;
+    }
+  } catch {
+    msg.style.color = 'red'; msg.textContent = 'Cannot connect. Is XAMPP Apache running?';
+  }
+}
+</script>
+</body>
+</html>

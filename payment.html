@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>HostelMart - Payment</title>
+  <link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+
+<nav>
+  <div class="logo">🛒 <span>Hostel</span>Mart</div>
+  <div class="nav-links"><a href="cart.html">← Back to Cart</a></div>
+</nav>
+
+<div class="page-container">
+  <h2 class="page-title">Payment & Delivery Address</h2>
+  <div class="breadcrumb">
+    <span>1. Cart</span><span>›</span>
+    <span class="active">2. Payment & Address</span><span>›</span>
+    <span>3. Confirmed</span>
+  </div>
+
+  <div class="order-layout">
+    <div>
+      <!-- ADDRESS -->
+      <div class="card">
+        <h3>📍 Delivery Address</h3>
+        <div class="form-row">
+          <div class="form-group"><label>Full Name</label><input type="text" id="addrName" required/></div>
+          <div class="form-group"><label>Phone</label><input type="tel" id="addrPhone" required/></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label>Hostel Name</label><input type="text" id="addrHostel" required/></div>
+          <div class="form-group"><label>Room Number</label><input type="text" id="addrRoom" required/></div>
+        </div>
+        <div class="form-group"><label>Landmark / Floor</label><textarea id="addrLandmark" rows="2" placeholder="e.g. Ground floor, near main gate"></textarea></div>
+        <div class="form-row">
+          <div class="form-group"><label>City</label><input type="text" id="addrCity" required/></div>
+          <div class="form-group"><label>PIN Code</label><input type="text" id="addrPin" maxlength="6" required/></div>
+        </div>
+      </div>
+
+      <!-- PAYMENT -->
+      <div class="card">
+        <h3>💳 Payment Method</h3>
+        <div class="payment-options">
+          <label class="payment-option selected" id="opt-cod">
+            <input type="radio" name="pay" value="cod" checked onchange="selectPay(this)"/>
+            <span class="pay-icon">💵</span>
+            <div><div class="pay-label">Cash on Delivery</div><div class="pay-sub">Pay when order arrives</div></div>
+          </label>
+          <label class="payment-option" id="opt-upi">
+            <input type="radio" name="pay" value="upi" onchange="selectPay(this)"/>
+            <span class="pay-icon">📱</span>
+            <div><div class="pay-label">UPI Payment</div><div class="pay-sub">GPay, PhonePe, Paytm, BHIM</div></div>
+          </label>
+          <label class="payment-option" id="opt-card">
+            <input type="radio" name="pay" value="card" onchange="selectPay(this)"/>
+            <span class="pay-icon">💳</span>
+            <div><div class="pay-label">Credit / Debit Card</div><div class="pay-sub">Visa, Mastercard, RuPay</div></div>
+          </label>
+          <label class="payment-option" id="opt-wallet">
+            <input type="radio" name="pay" value="wallet" onchange="selectPay(this)"/>
+            <span class="pay-icon">👛</span>
+            <div><div class="pay-label">Wallet / Netbanking</div><div class="pay-sub">Paytm Wallet, Amazon Pay</div></div>
+          </label>
+        </div>
+        <div id="upiBox" style="display:none;margin-top:14px">
+          <div class="form-group"><label>UPI ID</label><input type="text" id="upiId" placeholder="name@upi"/></div>
+        </div>
+        <div id="cardBox" style="display:none;margin-top:14px">
+          <div class="form-group"><label>Card Number</label><input type="text" id="cardNum" placeholder="1234 5678 9012 3456" maxlength="19"/></div>
+          <div class="form-row">
+            <div class="form-group"><label>Expiry (MM/YY)</label><input type="text" id="cardExp" placeholder="MM/YY" maxlength="5"/></div>
+            <div class="form-group"><label>CVV</label><input type="password" id="cardCvv" placeholder="•••" maxlength="3"/></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SUMMARY -->
+    <div>
+      <div class="card" style="position:sticky;top:80px">
+        <h3>🧾 Order Summary</h3>
+        <div id="summaryItems" style="max-height:200px;overflow-y:auto;margin-bottom:12px"></div>
+        <div class="price-row"><span>Subtotal</span><span id="sumSub">₹0</span></div>
+        <div class="price-row"><span>Delivery</span><span class="free">FREE</span></div>
+        <div class="price-row"><span>Discount</span><span style="color:green" id="sumDisc">-₹0</span></div>
+        <div class="price-row total"><span>Total</span><span id="sumTotal">₹0</span></div>
+        <button class="btn-place-order" id="placeBtn" onclick="placeOrder()">🎉 Place Order</button>
+        <div style="text-align:center;margin-top:10px;font-size:0.78rem;color:var(--muted)">By placing order you agree to our Terms</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const API  = 'api.php';
+const user = JSON.parse(localStorage.getItem('user') || 'null');
+if (!user) window.location.href = 'index.html';
+const cart = JSON.parse(localStorage.getItem('cart') || '[]');
+if (!cart.length) window.location.href = 'dashboard.html';
+
+// Pre-fill from user profile
+document.getElementById('addrName').value   = user.name        || '';
+document.getElementById('addrPhone').value  = user.phone       || '';
+document.getElementById('addrHostel').value = user.hostel_name || '';
+document.getElementById('addrRoom').value   = user.room_number || '';
+
+const subtotal = cart.reduce((s,i) => s+i.price*i.qty, 0);
+const discount = subtotal >= 300 ? Math.round(subtotal*0.05) : 0;
+const total    = subtotal - discount;
+
+document.getElementById('sumSub').textContent   = `₹${subtotal}`;
+document.getElementById('sumDisc').textContent  = `-₹${discount}`;
+document.getElementById('sumTotal').textContent = `₹${total}`;
+document.getElementById('summaryItems').innerHTML = cart.map(i =>
+  `<div style="display:flex;justify-content:space-between;padding:6px 0;font-size:0.85rem;border-bottom:1px solid var(--border)">
+    <span>${i.emoji} ${i.name} ×${i.qty}</span>
+    <span style="font-weight:600">₹${i.price*i.qty}</span>
+  </div>`).join('');
+
+function selectPay(radio) {
+  document.querySelectorAll('.payment-option').forEach(o => o.classList.remove('selected'));
+  radio.closest('.payment-option').classList.add('selected');
+  document.getElementById('upiBox').style.display  = radio.value==='upi'  ? 'block' : 'none';
+  document.getElementById('cardBox').style.display = radio.value==='card' ? 'block' : 'none';
+}
+
+async function placeOrder() {
+  const name    = document.getElementById('addrName').value.trim();
+  const phone   = document.getElementById('addrPhone').value.trim();
+  const hostel  = document.getElementById('addrHostel').value.trim();
+  const room    = document.getElementById('addrRoom').value.trim();
+  const city    = document.getElementById('addrCity').value.trim();
+  const pin     = document.getElementById('addrPin').value.trim();
+
+  if (!name||!phone||!hostel||!room||!city||!pin) { showToast('Please fill all address fields'); return; }
+  if (!/^\d{6}$/.test(pin)) { showToast('Enter valid 6-digit PIN code'); return; }
+
+  const payment = document.querySelector('input[name="pay"]:checked').value;
+  const address = `${name}, Room ${room}, ${hostel}, ${city} - ${pin}`;
+
+  const btn = document.getElementById('placeBtn');
+  btn.textContent = 'Placing Order...'; btn.disabled = true;
+
+  try {
+    const res  = await fetch(`${API}?action=order`, {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ user_id: user.id, items: cart, total_amount: total, address, payment_method: payment })
+    });
+    const data = await res.json();
+    if (data.success) {
+      localStorage.setItem('lastOrder', JSON.stringify({ items: cart, total_amount: total, address, payment_method: payment, orderId: data.orderId }));
+      localStorage.removeItem('cart');
+      window.location.href = 'confirmed.html';
+    } else {
+      showToast(data.message || 'Order failed. Try again.');
+      btn.textContent = '🎉 Place Order'; btn.disabled = false;
+    }
+  } catch {
+    showToast('Cannot connect. Is XAMPP running?');
+    btn.textContent = '🎉 Place Order'; btn.disabled = false;
+  }
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+</script>
+</body>
+</html>

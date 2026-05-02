@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>HostelMart - Review Order</title>
+  <link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+
+<nav>
+  <div class="logo">🛒 <span>Hostel</span>Mart</div>
+  <div class="nav-links"><a href="dashboard.html">← Continue Shopping</a></div>
+</nav>
+
+<div class="page-container">
+  <h2 class="page-title">Review Your Order</h2>
+  <div class="breadcrumb">
+    <span class="active">1. Cart</span><span>›</span>
+    <span>2. Payment & Address</span><span>›</span>
+    <span>3. Confirmed</span>
+  </div>
+
+  <div class="order-layout">
+    <div>
+      <div class="card">
+        <h3>🛍️ Order Items (<span id="itemCount">0</span> items)</h3>
+        <div id="orderItems"></div>
+      </div>
+      <div class="card">
+        <h3>🚚 Delivery Info</h3>
+        <div style="display:flex;gap:16px;flex-wrap:wrap">
+          <div style="flex:1;min-width:130px;background:#e8f5e9;border-radius:8px;padding:14px;text-align:center">
+            <div style="font-size:1.5rem">⚡</div>
+            <div style="font-weight:700;font-size:0.9rem;margin-top:4px">Express Delivery</div>
+            <div style="font-size:0.8rem;color:var(--muted)">30-45 minutes</div>
+          </div>
+          <div style="flex:1;min-width:130px;background:#fff3e0;border-radius:8px;padding:14px;text-align:center">
+            <div style="font-size:1.5rem">🏠</div>
+            <div style="font-weight:700;font-size:0.9rem;margin-top:4px">Room Delivery</div>
+            <div style="font-size:0.8rem;color:var(--muted)">Delivered to your door</div>
+          </div>
+          <div style="flex:1;min-width:130px;background:#e3f2fd;border-radius:8px;padding:14px;text-align:center">
+            <div style="font-size:1.5rem">✅</div>
+            <div style="font-weight:700;font-size:0.9rem;margin-top:4px">Fresh Guarantee</div>
+            <div style="font-size:0.8rem;color:var(--muted)">100% fresh products</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="card" style="position:sticky;top:80px">
+        <h3>💰 Price Details</h3>
+        <div class="price-row"><span>Subtotal</span><span id="subtotal">₹0</span></div>
+        <div class="price-row"><span>Delivery</span><span class="free">FREE</span></div>
+        <div class="price-row"><span>Discount (5% on ₹300+)</span><span style="color:green" id="discount">-₹0</span></div>
+        <div class="price-row total"><span>Total Amount</span><span id="totalAmt">₹0</span></div>
+        <div style="background:#e8f5e9;border-radius:8px;padding:10px;margin:12px 0;font-size:0.85rem;color:var(--primary);font-weight:600;text-align:center">
+          🎉 You save ₹<span id="savings">0</span> on this order!
+        </div>
+        <button class="btn-place-order" onclick="window.location.href='payment.html'">Proceed to Payment →</button>
+        <div style="text-align:center;margin-top:10px;font-size:0.8rem;color:var(--muted)">🔒 Secure Checkout</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const user = JSON.parse(localStorage.getItem('user') || 'null');
+if (!user) window.location.href = 'index.html';
+const cart = JSON.parse(localStorage.getItem('cart') || '[]');
+if (!cart.length) window.location.href = 'dashboard.html';
+
+const subtotal = cart.reduce((s,i) => s + i.price*i.qty, 0);
+const discount = subtotal >= 300 ? Math.round(subtotal*0.05) : 0;
+const total    = subtotal - discount;
+
+document.getElementById('itemCount').textContent  = cart.reduce((s,i)=>s+i.qty,0);
+document.getElementById('subtotal').textContent   = `₹${subtotal}`;
+document.getElementById('discount').textContent   = `-₹${discount}`;
+document.getElementById('totalAmt').textContent   = `₹${total}`;
+document.getElementById('savings').textContent    = discount;
+
+document.getElementById('orderItems').innerHTML = cart.map(i => `
+  <div class="order-item">
+    <div class="order-item-emoji">${i.emoji}</div>
+    <div class="order-item-info">
+      <div class="order-item-name">${i.name}</div>
+      <div class="order-item-qty">${i.unit} × ${i.qty}</div>
+    </div>
+    <div class="order-item-price">₹${i.price*i.qty}</div>
+  </div>`).join('');
+
+localStorage.setItem('orderTotal', total);
+</script>
+</body>
+</html>

@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>HostelMart - Order Confirmed!</title>
+  <link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+
+<nav>
+  <div class="logo">🛒 <span>Hostel</span>Mart</div>
+  <div class="nav-links"><a href="dashboard.html">Back to Shop</a></div>
+</nav>
+
+<div class="confirmed-container">
+  <div class="success-icon">✅</div>
+  <h1>Order Confirmed!</h1>
+  <p>Your groceries are being packed and will be delivered soon.</p>
+  <div class="order-id">Order ID: <span id="orderId">HM000000</span></div>
+
+  <div class="order-summary-box">
+    <h3>🧾 Order Summary</h3>
+    <div id="confirmedItems"></div>
+    <div style="display:flex;justify-content:space-between;margin-top:14px;padding-top:12px;border-top:1px solid var(--border);font-weight:700;font-size:1rem">
+      <span>Total Paid</span>
+      <span id="confirmedTotal" style="color:var(--primary)">₹0</span>
+    </div>
+    <div style="margin-top:10px;font-size:0.85rem;color:var(--muted)">
+      📍 <span id="confirmedAddress"></span>
+    </div>
+    <div style="margin-top:6px;font-size:0.85rem;color:var(--muted)">
+      💳 Payment: <span id="confirmedPayment" style="color:var(--text);font-weight:600"></span>
+    </div>
+  </div>
+
+  <div class="order-summary-box">
+    <h3>🚚 Delivery Timeline</h3>
+    <div class="timeline">
+      <div class="timeline-item">
+        <div class="timeline-dot">✓</div>
+        <div class="timeline-text"><strong>Order Placed</strong><span id="orderTime"></span></div>
+      </div>
+      <div class="timeline-item">
+        <div class="timeline-dot">✓</div>
+        <div class="timeline-text"><strong>Order Confirmed</strong><span>Your order has been accepted</span></div>
+      </div>
+      <div class="timeline-item">
+        <div class="timeline-dot pending">○</div>
+        <div class="timeline-text"><strong>Being Packed</strong><span>Items being packed</span></div>
+      </div>
+      <div class="timeline-item">
+        <div class="timeline-dot pending">○</div>
+        <div class="timeline-text"><strong>Out for Delivery</strong><span id="etaTime"></span></div>
+      </div>
+      <div class="timeline-item">
+        <div class="timeline-dot pending">○</div>
+        <div class="timeline-text"><strong>Delivered to Room</strong><span>Enjoy your groceries!</span></div>
+      </div>
+    </div>
+  </div>
+
+  <a href="dashboard.html" class="btn-continue">Continue Shopping 🛒</a>
+  <div style="margin-top:16px;font-size:0.85rem;color:var(--muted)">
+    Need help? Contact <strong>support@hostelmart.in</strong>
+  </div>
+</div>
+
+<script>
+const order = JSON.parse(localStorage.getItem('lastOrder') || 'null');
+if (!order) window.location.href = 'dashboard.html';
+
+const payLabels = { cod:'Cash on Delivery', upi:'UPI Payment', card:'Credit/Debit Card', wallet:'Wallet/Netbanking' };
+
+document.getElementById('orderId').textContent          = order.orderId || 'HM000001';
+document.getElementById('confirmedTotal').textContent   = `₹${order.total_amount}`;
+document.getElementById('confirmedAddress').textContent = order.address;
+document.getElementById('confirmedPayment').textContent = payLabels[order.payment_method] || order.payment_method;
+
+const now = new Date();
+const eta = new Date(now.getTime() + 40*60000);
+document.getElementById('orderTime').textContent = now.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
+document.getElementById('etaTime').textContent   = `Expected by ${eta.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'})}`;
+
+document.getElementById('confirmedItems').innerHTML = (order.items||[]).map(i =>
+  `<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);font-size:0.9rem">
+    <span>${i.emoji} ${i.name} <span style="color:var(--muted)">×${i.qty}</span></span>
+    <span style="font-weight:600">₹${i.price*i.qty}</span>
+  </div>`).join('');
+</script>
+</body>
+</html>

@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>HostelMart - Shop</title>
+  <link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+
+<nav>
+  <div class="logo">🛒 <span>Hostel</span>Mart</div>
+  <div class="nav-links">
+    <span id="userGreet" style="font-size:0.9rem;opacity:0.85"></span>
+    <button class="cart-btn" onclick="toggleCart()">🛍️ Cart <span class="cart-count" id="cartCount">0</span></button>
+    <a href="#" onclick="logout()">Logout</a>
+  </div>
+</nav>
+
+<div class="welcome-banner">
+  <div>
+    <h2>Fresh Groceries, Delivered Fast 🚀</h2>
+    <p>Order before 8 PM for same-day delivery to your hostel room</p>
+  </div>
+  <div class="delivery-badge">🕐 30-45 min delivery</div>
+</div>
+
+<div class="dashboard-header">
+  <div class="search-bar">
+    <span>🔍</span>
+    <input type="text" id="searchInput" placeholder="Search rice, dal, milk..." oninput="renderProducts()"/>
+  </div>
+</div>
+
+<div class="categories" id="categories"></div>
+<div class="section-title" id="sectionTitle">All Products</div>
+<div class="products-grid" id="productsGrid"></div>
+
+<!-- CART SIDEBAR -->
+<div class="cart-overlay" id="cartOverlay" onclick="toggleCart()"></div>
+<div class="cart-sidebar" id="cartSidebar">
+  <div class="cart-header">
+    <h3>🛍️ Your Cart</h3>
+    <button class="close-btn" onclick="toggleCart()">✕</button>
+  </div>
+  <div class="cart-items" id="cartItems"></div>
+  <div class="cart-footer" id="cartFooter" style="display:none">
+    <div class="cart-total"><span>Total</span><span id="cartTotal">₹0</span></div>
+    <button class="btn-checkout" onclick="goCheckout()">Proceed to Checkout →</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const API = 'api.php';
+const EMOJIS = {
+  'Grains':'🍚','Pulses':'🫘','Oils':'🫙','Dairy':'🥛','Vegetables':'🥦',
+  'Fruits':'🍎','Bakery':'🍞','Instant Food':'🍜','Essentials':'🧂',
+  'Beverages':'☕','Snacks':'🍪','Personal Care':'🧴'
+};
+const PRODUCT_EMOJIS = {
+  1:'🍚',2:'🌾',3:'🍚',4:'🫘',5:'🫘',6:'🫘',7:'🫙',8:'🫙',
+  9:'🥛',10:'🧈',11:'🧀',12:'🥚',13:'🍅',14:'🧅',15:'🥔',
+  16:'🧄',17:'🫚',18:'🥬',19:'🍌',20:'🍎',21:'🍞',22:'🍜',
+  23:'🍬',24:'🧂',25:'🍵',26:'☕',27:'🍪',28:'🥨',29:'🧼',30:'🧴'
+};
+
+let PRODUCTS = [];
+let cart = JSON.parse(localStorage.getItem('cart') || '[]');
+let activeCategory = 'All';
+
+const user = JSON.parse(localStorage.getItem('user') || 'null');
+if (!user) window.location.href = 'index.html';
+else document.getElementById('userGreet').textContent = `Hi, ${user.name.split(' ')[0]} 👋`;
+
+// Load products from DB via API
+async function loadProducts() {
+  try {
+    const res  = await fetch(`${API}?action=products`);
+    const data = await res.json();
+    if (data.success) {
+      PRODUCTS = data.products.map(p => ({ ...p, emoji: PRODUCT_EMOJIS[p.id] || '🛒' }));
+    }
+  } catch {
+    // fallback static list if API unreachable
+    PRODUCTS = getStaticProducts();
+  }
+  buildCategories();
+  renderProducts();
+}
+
+function buildCategories() {
+  const cats = ['All', ...new Set(PRODUCTS.map(p => p.category))];
+  const el = document.getElementById('categories');
+  el.innerHTML = '';
+  cats.forEach(c => {
+    const btn = document.createElement('button');
+    btn.className = 'cat-btn' + (c==='All' ? ' active' : '');
+    btn.textContent = (EMOJIS[c] || '') + ' ' + c;
+    btn.onclick = () => {
+      activeCategory = c;
+      document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('sectionTitle').textContent = c==='All' ? 'All Products' : c;
+      renderProducts();
+    };
+    el.appendChild(btn);
+  });
+}
+
+function renderProducts() {
+  const search = document.getElementById('searchInput').value.toLowerCase();
+  let list = PRODUCTS;
+  if (activeCategory !== 'All') list = list.filter(p => p.category === activeCategory);
+  if (search) list = list.filter(p => p.name.toLowerCase().includes(search));
+
+  document.getElementById('productsGrid').innerHTML = list.map(p => {
+    const ci = cart.find(c => c.id == p.id);
+    const qty = ci ? ci.qty : 0;
+    return `
+    <div class="product-card">
+      <div class="product-img">${p.emoji}</div>
+      <div class="product-info">
+        <div class="product-name">${p.name}</div>
+        <div class="product-unit">${p.unit}</div>
+        <div class="product-bottom">
+          <span class="product-price">₹${p.price}</span>
+          ${qty===0
+            ? `<button class="add-btn" onclick="addToCart(${p.id})">+ Add</button>`
+            : `<div class="qty-control">
+                <button onclick="changeQty(${p.id},-1)">−</button>
+                <span>${qty}</span>
+                <button onclick="changeQty(${p.id},1)">+</button>
+               </div>`}
+        </div>
+      </div>
+    </div>`;
+  }).join('') || '<p style="padding:20px;color:var(--muted)">No products found.</p>';
+}
+
+function addToCart(id) {
+  const p = PRODUCTS.find(x => x.id == id);
+  const ex = cart.find(c => c.id == id);
+  if (ex) ex.qty++; else cart.push({ ...p, qty: 1 });
+  saveCart(); renderProducts(); updateCartUI();
+  showToast(`${p.emoji} ${p.name} added`);
+}
+
+function changeQty(id, delta) {
+  const idx = cart.findIndex(c => c.id == id);
+  if (idx === -1) return;
+  cart[idx].qty += delta;
+  if (cart[idx].qty <= 0) cart.splice(idx, 1);
+  saveCart(); renderProducts(); updateCartUI();
+}
+
+function saveCart() { localStorage.setItem('cart', JSON.stringify(cart)); }
+
+function updateCartUI() {
+  const total = cart.reduce((s,i) => s + i.price*i.qty, 0);
+  const count = cart.reduce((s,i) => s + i.qty, 0);
+  document.getElementById('cartCount').textContent = count;
+  document.getElementById('cartTotal').textContent = `₹${total}`;
+  document.getElementById('cartFooter').style.display = cart.length ? 'block' : 'none';
+  document.getElementById('cartItems').innerHTML = cart.length
+    ? cart.map(item => `
+      <div class="cart-item">
+        <div class="cart-item-emoji">${item.emoji}</div>
+        <div class="cart-item-info">
+          <div class="cart-item-name">${item.name}</div>
+          <div class="cart-item-price">₹${item.price} × ${item.qty} = ₹${item.price*item.qty}</div>
+        </div>
+        <div class="cart-item-qty">
+          <button onclick="changeQty(${item.id},-1)">−</button>
+          <span>${item.qty}</span>
+          <button onclick="changeQty(${item.id},1)">+</button>
+        </div>
+      </div>`).join('')
+    : `<div class="empty-cart"><div class="icon">🛒</div><p>Cart is empty</p></div>`;
+}
+
+function toggleCart() {
+  document.getElementById('cartSidebar').classList.toggle('open');
+  document.getElementById('cartOverlay').classList.toggle('open');
+  updateCartUI();
+}
+
+function goCheckout() {
+  if (!cart.length) { showToast('Add items first'); return; }
+  window.location.href = 'cart.html';
+}
+
+function logout() { localStorage.removeItem('user'); window.location.href = 'index.html'; }
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+function getStaticProducts() {
+  return [
+    {id:1,name:'Basmati Rice',category:'Grains',price:85,unit:'1 kg',emoji:'🍚'},
+    {id:2,name:'Whole Wheat Atta',category:'Grains',price:55,unit:'1 kg',emoji:'🌾'},
+    {id:3,name:'Poha',category:'Grains',price:45,unit:'500 g',emoji:'🍚'},
+    {id:4,name:'Toor Dal',category:'Pulses',price:120,unit:'500 g',emoji:'🫘'},
+    {id:5,name:'Chana Dal',category:'Pulses',price:95,unit:'500 g',emoji:'🫘'},
+    {id:6,name:'Moong Dal',category:'Pulses',price:110,unit:'500 g',emoji:'🫘'},
+    {id:7,name:'Sunflower Oil',category:'Oils',price:145,unit:'1 L',emoji:'🫙'},
+    {id:8,name:'Mustard Oil',category:'Oils',price:130,unit:'1 L',emoji:'🫙'},
+    {id:9,name:'Full Cream Milk',category:'Dairy',price:28,unit:'500 ml',emoji:'🥛'},
+    {id:10,name:'Amul Butter',category:'Dairy',price:55,unit:'100 g',emoji:'🧈'},
+    {id:11,name:'Paneer',category:'Dairy',price:80,unit:'200 g',emoji:'🧀'},
+    {id:12,name:'Eggs',category:'Dairy',price:72,unit:'12 pcs',emoji:'🥚'},
+    {id:13,name:'Tomatoes',category:'Vegetables',price:30,unit:'500 g',emoji:'🍅'},
+    {id:14,name:'Onions',category:'Vegetables',price:25,unit:'500 g',emoji:'🧅'},
+    {id:15,name:'Potatoes',category:'Vegetables',price:20,unit:'500 g',emoji:'🥔'},
+    {id:16,name:'Garlic',category:'Vegetables',price:40,unit:'100 g',emoji:'🧄'},
+    {id:17,name:'Ginger',category:'Vegetables',price:35,unit:'100 g',emoji:'🫚'},
+    {id:18,name:'Spinach',category:'Vegetables',price:25,unit:'250 g',emoji:'🥬'},
+    {id:19,name:'Bananas',category:'Fruits',price:40,unit:'6 pcs',emoji:'🍌'},
+    {id:20,name:'Apples',category:'Fruits',price:120,unit:'4 pcs',emoji:'🍎'},
+    {id:21,name:'Bread',category:'Bakery',price:40,unit:'400 g',emoji:'🍞'},
+    {id:22,name:'Maggi Noodles',category:'Instant Food',price:14,unit:'70 g',emoji:'🍜'},
+    {id:23,name:'Sugar',category:'Essentials',price:45,unit:'1 kg',emoji:'🍬'},
+    {id:24,name:'Salt',category:'Essentials',price:20,unit:'1 kg',emoji:'🧂'},
+    {id:25,name:'Tea Powder',category:'Beverages',price:95,unit:'250 g',emoji:'🍵'},
+    {id:26,name:'Coffee',category:'Beverages',price:120,unit:'100 g',emoji:'☕'},
+    {id:27,name:'Biscuits',category:'Snacks',price:30,unit:'200 g',emoji:'🍪'},
+    {id:28,name:'Chips',category:'Snacks',price:20,unit:'50 g',emoji:'🥨'},
+    {id:29,name:'Soap',category:'Personal Care',price:35,unit:'100 g',emoji:'🧼'},
+    {id:30,name:'Shampoo',category:'Personal Care',price:99,unit:'200 ml',emoji:'🧴'}
+  ];
+}
+
+loadProducts();
+</script>
+</body>
+</html>
